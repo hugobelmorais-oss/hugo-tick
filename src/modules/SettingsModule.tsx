@@ -2,7 +2,7 @@ import { Bell, Database, Download, FileUp, Palette, Paperclip, Puzzle, Timer, Tr
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { updateSettings, useSettings, type AppSettings, type SmartListKey, type Visibility } from '../db/settings'
 import { ensureSeed } from '../db/db'
-import { exportBackup, importAttachmentFiles, importBackup, importTickTick, wipeAll, type TTBundle } from '../lib/importExport'
+import { exportBackup, importAttachmentFiles, importAttachmentLinks, importBackup, importTickTick, wipeAll, type TTBundle } from '../lib/importExport'
 import { SMART_BOTTOM, SMART_LISTS } from '../lib/views'
 import { MODULES } from '../components/NavRail'
 import { ConfirmModal } from '../components/editors'
@@ -240,7 +240,7 @@ export default function SettingsModule() {
               <FileUp size={15} /> {busy === 'tt' ? 'Importando…' : 'Importar'}
             </Btn>
           </Row>
-          <Row label="Importar anexos do TickTick" hint="Selecione os arquivos da pasta de anexos (nomes no formato id__arquivo)">
+          <Row label="Importar anexos do TickTick" hint="Arquivo de links do Google Drive (.json) ou os próprios arquivos (nomes no formato id__arquivo)">
             <Btn className="flex items-center gap-1.5 border border-line" disabled={!!busy} onClick={() => attRef.current?.click()}>
               <Paperclip size={15} /> {busy === 'att' ? 'Importando…' : 'Escolher arquivos'}
             </Btn>
@@ -302,9 +302,16 @@ export default function SettingsModule() {
           if (!files.length) return
           setBusy('att')
           try {
+            if (files.length === 1 && files[0].name.toLowerCase().endsWith('.json')) {
+              const r = await importAttachmentLinks(await readJson(files[0]))
+              toast({ text: `${r.matched} anexo(s) ligados ao Google Drive (de ${r.total} links)` })
+              return
+            }
             await navigator.storage?.persist?.()
             const r = await importAttachmentFiles(files)
             toast({ text: `${r.matched} anexo(s) vinculados${r.unmatched.length ? `; ${r.unmatched.length} sem correspondência` : ''}` })
+          } catch (err) {
+            toast({ text: (err as Error).message })
           } finally {
             setBusy(null)
           }

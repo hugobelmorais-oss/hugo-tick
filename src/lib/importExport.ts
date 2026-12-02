@@ -372,3 +372,25 @@ export async function importAttachmentFiles(files: File[]): Promise<{ matched: n
   unmatched.push(...[...byId.values()].map((f) => f.name))
   return { matched, unmatched }
 }
+
+/** Applies a list of remote copies (e.g. Google Drive links) to imported attachment references. */
+export async function importAttachmentLinks(json: unknown): Promise<{ matched: number; total: number }> {
+  if (!Array.isArray(json)) throw new Error('Arquivo de links de anexos inválido.')
+  const links = new Map<string, { webViewLink: string; size?: number }>()
+  for (const r of json as { attachmentId?: string; webViewLink?: string; size?: number }[]) {
+    if (r?.attachmentId && r.webViewLink && /^https:\/\//.test(r.webViewLink)) links.set(r.attachmentId, { webViewLink: r.webViewLink, size: r.size })
+  }
+  let matched = 0
+  const tasks = await db.tasks.filter((t) => t.attachments.some((a) => links.has(a.id))).toArray()
+  for (const t of tasks) {
+    await db.tasks.update(t.id, {
+      attachments: t.attachments.map((a) => {
+        const l = links.get(a.id)
+        if (!l) return a
+        matched++
+        return { ...a, url: l.webViewLink, size: l.size ?? a.size }
+      }),
+    })
+  }
+  return { matched, total: links.size }
+}

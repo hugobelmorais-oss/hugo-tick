@@ -40,7 +40,7 @@ export function TaskRow({
   const drop = useDroppable({ id: `task:${task.id}`, data: { task, drop: dropData } })
   const isNote = task.kind === 'note'
   const done = task.status !== 0
-  const overdue = !done && isOverdue(task)
+  const overdue = !done && !isNote && isOverdue(task)
   const when = formatTaskWhen(task, settings.timeFormat)
   const doneItems = task.items.filter((i) => i.done).length
   const snippet = isNote ? task.content.replace(/[#*>`[\]!()-]/g, '').slice(0, 140) : ''

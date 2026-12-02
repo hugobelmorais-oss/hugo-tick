@@ -243,8 +243,8 @@ export function convertBundle(b: TTBundle) {
     sourceId: p.id,
   }))
   const sections: Section[] = (b.columns ?? [])
-    .filter((c) => projectIds.has(c.projectId))
-    .map((c) => ({ id: c.id, listId: c.projectId, name: c.name, sortOrder: c.sortOrder ?? 0, createdAt: now, updatedAt: now, sourceId: c.id }))
+    .filter((c) => projectIds.has(c.projectId) || inboxIds.has(c.projectId))
+    .map((c) => ({ id: c.id, listId: inboxIds.has(c.projectId) ? INBOX_ID : c.projectId, name: c.name, sortOrder: c.sortOrder ?? 0, createdAt: now, updatedAt: now, sourceId: c.id }))
   const links = new Map((b.attachmentLinks ?? []).map((l) => [l.attachmentId, l]))
   const seenTask = new Set<string>()
   const tasks: Task[] = []

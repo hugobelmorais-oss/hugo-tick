@@ -88,6 +88,7 @@ export interface TTBundle {
   tasks: TTTask[]
   countdowns?: TTCountdown[]
   focus?: TTFocus[]
+  attachmentLinks?: { attachmentId: string; webViewLink: string; size?: number }[]
 }
 
 export function parseTTDate(s?: string | null): number | null {
@@ -244,12 +245,18 @@ export function convertBundle(b: TTBundle) {
   const sections: Section[] = (b.columns ?? [])
     .filter((c) => projectIds.has(c.projectId))
     .map((c) => ({ id: c.id, listId: c.projectId, name: c.name, sortOrder: c.sortOrder ?? 0, createdAt: now, updatedAt: now, sourceId: c.id }))
+  const links = new Map((b.attachmentLinks ?? []).map((l) => [l.attachmentId, l]))
   const seenTask = new Set<string>()
   const tasks: Task[] = []
   for (const t of b.tasks) {
     if (seenTask.has(t.id)) continue
     seenTask.add(t.id)
-    tasks.push(convertTask(t, { tz, inboxIds, projectIds }))
+    const task = convertTask(t, { tz, inboxIds, projectIds })
+    task.attachments = task.attachments.map((a) => {
+      const l = links.get(a.id)
+      return l ? { ...a, url: l.webViewLink, size: l.size ?? a.size } : a
+    })
+    tasks.push(task)
   }
   const tagNames = new Set(b.tags.map((t) => t.name.toLowerCase()))
   const tags: Tag[] = b.tags.map((t) => ({

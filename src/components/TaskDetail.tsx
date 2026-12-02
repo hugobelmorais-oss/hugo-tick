@@ -204,10 +204,16 @@ function Attachments({ task }: { task: Task }) {
       {task.attachments.map((a) => (
         <div key={a.id} className="group flex items-center gap-2 rounded-md px-1 py-1 text-[13.5px] hover:bg-hover">
           <Paperclip size={14} className="text-ink-3" />
-          <button onClick={() => open(a.blobKey)} className="min-w-0 flex-1 truncate text-left" disabled={!a.blobKey}>
-            {a.name}
-            {!a.blobKey && <span className="ml-1 text-ink-3">(arquivo não importado)</span>}
-          </button>
+          {a.url && !a.blobKey ? (
+            <a href={a.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate hover:underline">
+              {a.name} <span className="text-ink-3">· Google Drive</span>
+            </a>
+          ) : (
+            <button onClick={() => open(a.blobKey)} className="min-w-0 flex-1 truncate text-left" disabled={!a.blobKey}>
+              {a.name}
+              {!a.blobKey && <span className="ml-1 text-ink-3">(arquivo não importado)</span>}
+            </button>
+          )}
           {a.size ? <span className="text-[12px] text-ink-3">{(a.size / 1024 / 1024).toFixed(1)} MB</span> : null}
           <button
             aria-label="Remover anexo"

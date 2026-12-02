@@ -59,6 +59,8 @@ export interface Attachment {
   size?: number
   mime?: string
   blobKey?: string
+  /** remote copy, e.g. Google Drive webViewLink */
+  url?: string
   createdAt: number
 }
 
